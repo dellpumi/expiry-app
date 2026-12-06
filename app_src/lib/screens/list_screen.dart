@@ -167,7 +167,7 @@ class _ListState extends State<ListScreen> {
       [const F('n', 'Name'), const F('q', 'Quantity', init: '1', kind: 'num'), const F('s', 'Shop name'), const F('p', 'Unit price (Ft)', kind: 'num'), if (multi) F('w', 'Who buys it', kind: 'sel', opts: [('', 'Anyone'), for (final e in members.entries) (e.key, e.value)])],
       cancel: 'Close', clear: {'n': '', 'q': '1', 's': '', 'p': ''},
       check: (m) => checkField('name', m['n']!) ?? checkField('quantity', m['q']!) ?? checkSP(m['s']!, m['p']!),
-      onSave: (m) async { col(P.shopping).doc().set(shopDoc(normName(m['n']!), int.parse(m['q']!), m['s']!, m['p']!, who: m['w'])); });
+      onSave: saveShop);
 
   Future<void> editSP(Doc d) async {
     final p = d.data()['priceFt'] ?? 0;
@@ -224,6 +224,56 @@ class _ListState extends State<ListScreen> {
       b.commit();
     }
     if (mounted) snack('Moved to the inventory list');
+  }
+
+  String describe(Object e) {
+    if (e is FirebaseException) {
+      switch (e.code) {
+        case 'permission-denied': return 'You do not have permission to save to this list. Your access may have been removed by the owner.';
+        case 'unavailable': return 'The server could not be reached. Check the network and try again.';
+        case 'not-found': return 'This list no longer exists.';
+      }
+      return 'Saving failed (${e.code}).';
+    }
+    return 'Saving failed. Please try again.';
+  }
+
+  Future<void> errorModal(String msg) => showDialog(
+      context: context,
+      builder: (k) => AlertDialog(title: const Text('Could not save'), content: Text(msg), actions: [FilledButton(onPressed: () => Navigator.pop(k), child: const Text('Understood'))]));
+
+  /// A small message in the middle of the screen that closes itself after 1.5 seconds.
+  void centerPopup(String msg) {
+    final nav = Navigator.of(context, rootNavigator: true);
+    showDialog(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black12,
+        builder: (k) => Center(
+            child: Material(
+                color: Colors.green.shade800,
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.check_circle, color: Colors.white),
+                      const SizedBox(width: 12),
+                      Text(msg, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    ])))));
+    Timer(const Duration(milliseconds: 1500), () { if (nav.mounted) nav.pop(); });
+  }
+
+  /// Saves one shopping item. Success: popup. Error: modal, and the form keeps what was typed.
+  Future<void> saveShop(Map<String, String> m) async {
+    try {
+      await col(P.shopping).doc().set(shopDoc(normName(m['n']!), int.parse(m['q']!), m['s']!, m['p']!, who: m['w'])).timeout(const Duration(seconds: 3));
+    } on TimeoutException {
+      // offline: the write is queued on the phone and syncs later
+    } catch (e) {
+      if (mounted) await errorModal(describe(e));
+      throw StateError('save failed');
+    }
+    if (mounted) centerPopup('Added to the shopping list');
   }
 
   Future<void> clrShop() async {
