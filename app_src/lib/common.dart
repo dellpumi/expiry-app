@@ -92,7 +92,7 @@ Future<Map<String, String>?> form(BuildContext c, String title, List<F> fs,
                       final v = vals(), e = check?.call(v);
                       if (e != null) { set(() => err = e); return; }
                       if (onSave != null) {
-                        await onSave(v);
+                        try { await onSave(v); } catch (_) { return; }
                         clear.forEach((k, val) => ctl[k]?.text = val);
                         set(() => err = '');
                         return;
