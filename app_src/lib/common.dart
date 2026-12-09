@@ -43,7 +43,7 @@ String? checkField(String f, String v) {
 }
 
 String? checkSP(String s, String p) =>
-    normName(s).length > 40 ? 'Shop name: up to 40 characters.' : (p.length > 7 ? 'Unit price: 0–9,999,999 Ft.' : null);
+    normName(s).length > 40 ? 'Shop name: up to 40 characters.' : (p.length > 6 ? 'Unit price: 0–999,999 Ft.' : null);
 
 Map<String, dynamic> stampFields() => {'updatedAt': FieldValue.serverTimestamp(), 'updatedByUid': FirebaseAuth.instance.currentUser!.uid};
 Map<String, dynamic> createdFields() => {...stampFields(), 'createdAt': FieldValue.serverTimestamp(), 'createdByUid': FirebaseAuth.instance.currentUser!.uid};
@@ -82,7 +82,7 @@ Future<Map<String, String>?> form(BuildContext c, String title, List<F> fs,
                           decoration: InputDecoration(labelText: f.label, suffixIcon: f.kind == 'pw' ? IconButton(icon: Icon(shown.contains(f.id) ? Icons.visibility_off : Icons.visibility), onPressed: () => set(() { shown.contains(f.id) ? shown.remove(f.id) : shown.add(f.id); })) : null),
                           obscureText: f.kind == 'pw' && !shown.contains(f.id),
                           keyboardType: f.kind == 'text' || f.kind == 'pw' ? null : TextInputType.number,
-                          inputFormatters: f.kind == 'date' ? [DateMask()] : f.kind == 'num' ? [FilteringTextInputFormatter.digitsOnly] : null),
+                          inputFormatters: f.kind == 'date' ? [DateMask()] : f.kind == 'num' ? [FilteringTextInputFormatter.digitsOnly, if (f.id == 'p') LengthLimitingTextInputFormatter(6)] : null),
                 if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: const TextStyle(color: Colors.redAccent))),
               ])),
               actions: [
