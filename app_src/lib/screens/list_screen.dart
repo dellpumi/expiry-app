@@ -300,6 +300,8 @@ class _ListState extends State<ListScreen> {
     }));
   }
 
+  Widget fc(double w, Widget child) => SizedBox(width: w, child: Padding(padding: const EdgeInsets.only(right: 8), child: child));
+
   Widget pc(int flex, Widget w) => Expanded(flex: flex, child: Padding(padding: const EdgeInsets.only(right: 8), child: w));
 
   Widget head(List<(String, String, int)> cols, String cur, bool asc, void Function(String) tap, {double lead = 0, double trail = 48, VoidCallback? onTrail}) => Container(
@@ -307,7 +309,10 @@ class _ListState extends State<ListScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
         SizedBox(width: lead),
-        for (final c in cols) pc(c.$3, InkWell(onTap: () => tap(c.$2), child: Text('${c.$1}${cur == c.$2 ? (asc ? ' ▲' : ' ▼') : ''}', style: const TextStyle(fontWeight: FontWeight.bold)))),
+        for (final c in cols)
+          c.$3 >= 20
+              ? fc(c.$3.toDouble(), InkWell(onTap: () => tap(c.$2), child: Text('${c.$1}${cur == c.$2 ? (asc ? ' ▲' : ' ▼') : ''}', style: const TextStyle(fontWeight: FontWeight.bold))))
+              : pc(c.$3, InkWell(onTap: () => tap(c.$2), child: Text('${c.$1}${cur == c.$2 ? (asc ? ' ▲' : ' ▼') : ''}', style: const TextStyle(fontWeight: FontWeight.bold)))),
         SizedBox(width: trail, child: Align(alignment: Alignment.centerRight, child: SizedBox(width: 48, child: onTrail == null ? const Center(child: Icon(Icons.remove)) : IconButton(icon: const Icon(Icons.remove), onPressed: onTrail)))),
       ]));
 
@@ -362,13 +367,14 @@ class _ListState extends State<ListScreen> {
             const TextSpan(text: 'Sum of the product(s) on this list: '),
             TextSpan(text: '${thousands(sum)} Ft', style: const TextStyle(fontWeight: FontWeight.bold)),
           ])))),
-          head([('Name', 'name', 5), ('Qty', 'q', 2), if (multi) ('Who', 'who', 3)], sSort, sAsc, (k) => setState(() { if (sSort == k) { sAsc = !sAsc; } else { sSort = k; sAsc = true; } }), lead: 36, trail: 104, onTrail: clrShop),
+          head([('Name', 'name', 5), ('Qty', 'q', 72), if (multi) ('Who', 'who', 112)], sSort, sAsc, (k) => setState(() { if (sSort == k) { sAsc = !sAsc; } else { sSort = k; sAsc = true; } }), lead: 36, trail: multi ? 48 : 112, onTrail: clrShop),
           Expanded(child: ListView(children: [for (final d in rows) shopRow(d, soon)])),
         ]);
       });
 
   Widget shopRow(Doc d, VoidCallback soon) {
     final p = (d.data()['priceFt'] ?? 0) as int, shop = '${d.data()['shop'] ?? ''}';
+    final tr = multi ? 48.0 : 112.0, rightArea = multi ? 160.0 : 112.0;
     return Container(
         padding: const EdgeInsets.symmetric(vertical: 4),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white12))),
@@ -376,16 +382,19 @@ class _ListState extends State<ListScreen> {
           Row(children: [
             SizedBox(width: 36, child: Checkbox(value: false, onChanged: (_) => buy(d))),
             pc(5, InkWell(onTap: () => edit(P.shopping, d, 'name', 'Name'), child: Text('${d['name']}'))),
-            pc(2, InkWell(onTap: () => edit(P.shopping, d, 'quantity', 'Quantity', kind: 'num'), child: Text('${d['quantity']} db'))),
-            if (multi) pc(3, InkWell(onTap: () => edWho(d), child: Text(members['${d.data()['assigneeUid']}'] ?? 'Anyone'))),
-            SizedBox(width: 104, child: Align(alignment: Alignment.centerRight, child: IconButton(icon: const Icon(Icons.remove), onPressed: () => delShop(d)))),
+            fc(72, InkWell(onTap: () => edit(P.shopping, d, 'quantity', 'Quantity', kind: 'num'), child: Text('${d['quantity']} db'))),
+            if (multi) fc(112, InkWell(onTap: () => edWho(d), child: Text(members['${d.data()['assigneeUid']}'] ?? 'Anyone'))),
+            SizedBox(width: tr, child: Align(alignment: Alignment.centerRight, child: IconButton(icon: const Icon(Icons.remove), onPressed: () => delShop(d)))),
           ]),
           Row(children: [
             const SizedBox(width: 36),
             pc(5, InkWell(onTap: () => editSP(d), child: Text(shop.isEmpty ? '–' : shop))),
-            pc(2, InkWell(onTap: () => editSP(d), child: Text(p > 0 ? '${thousands(p)} Ft' : '–'))),
-            if (multi) const Spacer(flex: 3),
-            SizedBox(width: 104, child: Align(alignment: Alignment.centerRight, child: OutlinedButton(onPressed: soon, child: const Text('Check price')))),
+            fc(72, InkWell(onTap: () => editSP(d), child: Text(p > 0 ? '${thousands(p).replaceAll(' ', '\u00A0')} Ft' : '–'))),
+            SizedBox(
+                width: rightArea,
+                child: Align(
+                    alignment: Alignment.centerRight,
+                    child: OutlinedButton(onPressed: soon, style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)), child: const Text('Check price')))),
           ]),
         ]));
   }
