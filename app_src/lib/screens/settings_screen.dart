@@ -20,8 +20,11 @@ class SettingsScreen extends StatefulWidget {
 
 class _SetState extends State<SettingsScreen> {
   List<String> times = ['10:00', '16:45'];
+  String remStatus = '…';
   @override
-  void initState() { super.initState(); Reminders.getTimes().then((t) { if (mounted) setState(() => times = t); }); }
+  void initState() { super.initState(); Reminders.getTimes().then((t) { if (mounted) setState(() => times = t); });
+    Reminders.status().then((s) { if (mounted) setState(() => remStatus = s); });
+  }
 
   Future<void> pickTime(int i) async {
     final c = times[i].split(':');
@@ -194,6 +197,14 @@ class _SetState extends State<SettingsScreen> {
                     ListTile(title: const Text('Editors of the list (tap to open)'), onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => EditorsScreen(listId: id!)))),
                   ListTile(title: const Text('Default list'), onTap: pickDefault),
                   ListTile(title: const Text('Font size'), onTap: pickFont),
+                  ListTile(
+                      title: const Text('Reminder status'),
+                      subtitle: Text(remStatus),
+                      onTap: () async {
+                        await Reminders.fixExact();
+                        final s = await Reminders.status();
+                        if (mounted) setState(() => remStatus = s);
+                      }),
                   ListTile(title: const Text('Reminder 1: 1 day before and on-day expiry'), subtitle: Text('${times[0]}  (00:00 skips this reminder)'), onTap: () => pickTime(0)),
                   ListTile(title: const Text('Reminder 2: 1 day before and on-day expiry'), subtitle: Text('${times[1]}  (00:00 skips this reminder)'), onTap: () => pickTime(1)),
                   ListTile(title: const Text('Change password'), onTap: chPw),

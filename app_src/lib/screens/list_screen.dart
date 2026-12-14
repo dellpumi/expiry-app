@@ -265,15 +265,12 @@ class _ListState extends State<ListScreen> {
 
   /// Saves one shopping item. Success: popup. Error: modal, and the form keeps what was typed.
   Future<void> saveShop(Map<String, String> m) async {
-    try {
-      await col(P.shopping).doc().set(shopDoc(normName(m['n']!), int.parse(m['q']!), m['s']!, m['p']!, who: m['w'])).timeout(const Duration(seconds: 3));
-    } on TimeoutException {
-      // offline: the write is queued on the phone and syncs later
-    } catch (e) {
-      if (mounted) await errorModal(describe(e));
-      throw StateError('save failed');
-    }
-    if (mounted) centerPopup('Added to the shopping list');
+    // Firestore writes to the phone first and syncs in the background, so there is no waiting for the server.
+    // If the server rejects the item later (for example the access was removed), the error modal appears then.
+    col(P.shopping).doc().set(shopDoc(normName(m['n']!), int.parse(m['q']!), m['s']!, m['p']!, who: m['w'])).catchError((e) {
+      if (mounted) errorModal(describe(e));
+    });
+    centerPopup('Added to the shopping list');
   }
 
   Future<void> clrShop() async {
