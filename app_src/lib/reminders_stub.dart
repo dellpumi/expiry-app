@@ -17,6 +17,8 @@ class Reminders {
   }
 
   static void stop({bool clear = true}) { _notes?.cancel(); }
+  static Future<String> status() async => 'Not available in the web version';
+  static Future<void> fixExact() async {}
   static Future<List<String>> getTimes() async => ['10:00', '16:45'];
   static Future<void> setTime(int i, String v) async {}
 }

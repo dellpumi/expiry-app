@@ -29,6 +29,19 @@ class Reminders {
     return [sp.getString('t1') ?? '10:00', sp.getString('t2') ?? '16:45'];
   }
 
+  static Future<String> status() async {
+    final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final exact = await android?.canScheduleExactNotifications();
+    final n = (await _p.pendingNotificationRequests()).length;
+    return 'Exact alarms: ${exact == true ? 'allowed' : 'NOT allowed'} · $n reminder(s) scheduled on this phone';
+  }
+
+  static Future<void> fixExact() async {
+    await _init();
+    await _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission();
+    _later();
+  }
+
   static Future<void> setTime(int i, String v) async {
     await (await SharedPreferences.getInstance()).setString('t${i + 1}', v);
     _later();
